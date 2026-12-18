@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><title>@@TITLE@@ · SUMA 讲师台</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><style>@font-face{font-family:Hanken;src:url(data:font/woff2;base64,@@FONT@@) format('woff2');font-weight:100 900;font-display:swap}
+@@CSS@@</style></head>
+<body>
+<header>
+ <div class="brand"><img src="@@LOGO@@" alt="@@BRAND@@"><b>@@TITLE@@</b></div>
+ <div class="modes" role="group" aria-label="工作模式">
+  <button id="teach" data-icon="lecture" aria-pressed="true">授课</button><button id="prep" data-icon="pen" aria-pressed="false">备课</button>
+ </div>
+ <div class="tools">
+  <div class="clock"><button id="timer" data-icon="play" title="开始计时"><time>00:00</time></button><button id="resetTimer" data-icon="reset" aria-label="计时归零" title="计时归零"></button></div>
+  <button id="files" data-icon="folder" aria-label="文件与导出"><span>文件</span></button>
+  <button id="cast" data-icon="project"><span>打开投影窗口</span></button>
+ </div>
+</header>
+<main>
+ <section class="left">
+  <div class="context"><button id="directory" data-icon="grid" title="搜索投影片和讲师稿">目录</button>
+   <div class="picker"><select id="pick" aria-label="选择投影片"></select><i data-icon="down"></i></div>
+   <span id="where"></span>
+   <button id="exitCast" hidden title="让学员画面退出全屏 (Esc)">退出全屏</button>
+   <button id="stopCast" hidden title="关闭学员窗口，保留讲师台当前进度">关闭投影</button>
+  </div>
+  <div id="tools3" hidden>
+ <div class="line3">
+  <button id="voiceBtn3" data-icon="mic" class="primary3">AI 语音改稿</button>
+  <button id="draw3" data-icon="pen" aria-pressed="false">编辑画面</button>
+  <button id="history3" data-icon="history">版本<span id="vCount3"></span></button>
+ </div>
+ <div id="tip3" hidden>点一下投影片上的文字或图片。修改后按「应用」，动画顺序会保留。</div>
+</div>
+<div class="stageWrap"><iframe id="deck" title="学员画面" allow="clipboard-write" allowfullscreen></iframe></div>
+  <div class="progress"><span>动画</span><div id="track"></div><span id="count"></span></div>
+  <nav aria-label="放映控制">
+   <button id="tabCast" title="在普通标签页投影，可拖到第二屏">标签页投影</button><button id="restart" data-icon="reset" title="重播本页 (R)">重播本页</button>
+   <button id="blank" data-icon="shade" hidden title="暂时遮住投影画面 (B)">暂黑</button>
+   <button id="prev" data-icon="left">上一步</button>
+   <button id="next"><span>下一步</span><i data-icon="right"></i></button>
+  </nav>
+  <div class="film"><button id="stripBack" data-icon="left" aria-label="往前浏览缩略图"></button><div id="strip" aria-label="投影片缩略图"></div><button id="stripNext" data-icon="right" aria-label="往后浏览缩略图"></button></div>
+  <div id="hint" role="status">按 ← → 逐步播放，投影窗口按 F 全屏。</div>
+ </section>
+ <article>
+  <div class="bar"><div class="panelName"><i data-icon="notes"></i><strong>讲师稿</strong></div>
+   <span id="save" role="status"></span>
+   <div class="size"><button id="smaller" title="缩小字号" aria-label="缩小字号">A−</button><button id="bigger" title="放大字号" aria-label="放大字号">A+</button></div>
+   <button id="edit" data-icon="pen">编辑</button>
+  </div>
+  <div class="paper">
+   <div id="inspect3" hidden>
+ <div class="dh"><strong id="field3">编辑文字</strong><button id="close3" data-icon="x" aria-label="取消编辑"></button></div>
+ <textarea id="text3" rows="2" maxlength="600" aria-label="投影片文字"></textarea>
+ <div id="image3" hidden><img id="thumb3" alt="当前图片"><button id="pickImage3" data-icon="upload">换图片</button><input id="img3" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
+ <p id="warn3" role="status"></p>
+ <div class="line3"><button id="reset3">用原版</button><button id="cancel3">取消</button><button class="primary3" id="use3">应用</button></div>
+</div>
+<h2 id="label"></h2>
+   <div id="read">
+    <div id="speech"></div>
+    <div id="welcome" hidden><p>这一段还没有讲稿。</p><button id="add" data-icon="pen">写开场白</button></div>
+    <button id="copyHint" hidden data-icon="copy">复制示例</button>
+    <div class="cuebox"><div class="cueTitle"><i data-icon="motion"></i>画面动作</div><div id="cue"></div></div>
+   </div>
+   <div id="write" hidden>
+    <div class="writeBar"><label for="scriptText">口述内容</label><span id="chars"></span><button id="toAI" data-icon="copy">AI 改稿</button></div>
+    <textarea id="scriptText" placeholder="写下这一段要讲的话…" maxlength="30000"></textarea>
+    <label for="cueText">画面动作</label><textarea id="cueText" rows="2" maxlength="30000"></textarea>
+    <div class="editBtns"><button id="restore" data-icon="reset">恢复原稿</button><button id="undo" data-icon="undo">撤销更改</button></div>
+    <div class="collab">
+     <label for="brief">给 AI 的修改要求</label>
+     <textarea id="brief" rows="2" placeholder="例如，把这一段缩短到 20 秒，保留原有例子。" maxlength="30000"></textarea>
+     <div class="airow"><button id="share" data-icon="copy">复制给 AI</button><button id="paste">贴回改稿</button><button id="tasks">导出修改清单</button></div>
+    </div>
+   </div>
+  </div>
+  <button class="ahead" id="ahead"><i data-icon="forward"></i><span id="upLabel">下一步</span><b id="upNext"></b><i data-icon="right"></i></button>
+ </article>
+</main>
+<dialog id="outline" aria-labelledby="otitle"><div class="dh"><h2 id="otitle">课件目录</h2><button data-dismiss data-icon="x" aria-label="关闭目录"></button></div>
+ <div class="find"><input id="query" aria-label="搜索" type="search" placeholder="搜索页码、标题或讲稿"><select id="filter" aria-label="筛选"><option value="all">全部页面</option><option value="changed">已改稿</option><option value="brief">有修改要求</option></select></div><div id="results"></div>
+</dialog>
+<dialog id="filebox" aria-labelledby="ftitle"><div class="dh"><h2 id="ftitle">文件与导出</h2><button data-dismiss data-icon="x" aria-label="关闭文件"></button></div>
+ <p id="storageInfo"></p>
+ <div class="files">
+ <button id="portable" data-icon="download">保存新版讲师台 <small>HTML · 含讲稿和修改要求，仅供讲师使用</small></button>
+ <button id="pageMd" data-icon="page">导出本页讲稿 <small>Markdown · 含各步讲稿和画面动作</small></button>
+ <button id="allMd" data-icon="notes">导出全部讲稿 <small>Markdown · 保留页码和动画步骤</small></button>
+ <button id="loadMd" data-icon="upload">导入修改稿 <small>先对照差异，再选要采用的段落</small></button>
+ <button id="briefsMd" data-icon="copy">导出 AI 修改清单 <small>包含你填写的要求和对应讲稿</small></button>
+ <button id="audience" data-icon="project">保存学员放映版 <small>HTML · 只有投影片和动画</small></button>
+ </div>
+ <input type="file" accept=".md,.markdown,text/markdown,text/plain" id="importFile" hidden>
+ <p id="fileError" role="alert"></p>
+</dialog>
+<dialog id="compare" aria-labelledby="ctitle"><div class="dh"><h2 id="ctitle">核对修改</h2><button data-dismiss data-icon="x" aria-label="取消修改"></button></div>
+ <p>只有勾选的段落会更新。投影片和动画顺序保持不变。</p>
+ <div id="diff"></div><footer><button data-dismiss>取消</button><button id="apply">采用所选修改</button></footer>
+</dialog>
+<dialog id="pasteBox" aria-labelledby="pTitle"><div class="dh"><h2 id="pTitle">贴回改稿</h2><button data-dismiss data-icon="x" aria-label="关闭改稿"></button></div>
+ <p id="pInfo"></p>
+ <label for="newSay">贴上这一段的新讲稿</label>
+ <textarea id="newSay" rows="7" maxlength="30000" placeholder="只贴上要讲的话，不需要附上对话或标题。"></textarea>
+ <footer><button data-dismiss>取消</button><button id="reviewOne" disabled>对照原稿</button></footer>
+</dialog>
+<dialog id="fallback"><div class="dh"><h2>复制给 AI</h2><button data-dismiss data-icon="x" aria-label="关闭"></button></div><p>浏览器无法自动复制。选中以下内容后按 ⌘C 或 Ctrl+C。</p><textarea readonly id="copyBody" rows="12"></textarea></dialog>
+<dialog id="voice3" class="dialog3" aria-labelledby="voiceTitle3">
+ <div class="dh"><h2 id="voiceTitle3">AI 语音改稿</h2><button data-dismiss data-icon="x" aria-label="关闭语音"></button></div>
+ <p class="locator3"></p>
+ <div class="choice3"><button id="dictate3" aria-pressed="true">口述一段新稿</button><button id="instruct3" aria-pressed="false">说出修改要求</button></div>
+ <div class="line3"><button id="record3" class="primary3" data-icon="mic">开始录音</button><button id="audio3" data-icon="upload">选录音</button><small id="time3">最长 90 秒</small></div>
+ <input type="file" id="file3" accept="audio/*,.m4a,.webm" hidden>
+ <div id="voiceStatus3" role="status"></div>
+ <label for="transcript3">你的原话</label>
+ <textarea id="transcript3" maxlength="2200" rows="4" placeholder="按开始录音，讲完按停止。转写后可以先纠正专有名词。"></textarea>
+ <div class="line3"><button id="rewrite3" data-icon="spark" class="primary3">AI 整理</button><button id="verbatim3">直接用原话</button></div>
+ <div id="suggest3" hidden><label for="answer3">建议稿 · 可继续编辑</label><textarea id="answer3" rows="5" maxlength="30000"></textarea></div>
+ <footer><button data-dismiss>取消</button><button class="primary3" id="compare3" disabled>与当前稿对照</button></footer>
+</dialog>
+<dialog id="versions3" class="dialog3" aria-labelledby="vTitle3">
+ <div class="dh"><h2 id="vTitle3">本页版本</h2><button data-dismiss data-icon="x" aria-label="关闭版本"></button></div>
+ <p class="locator3"></p>
+ <form class="line3" id="saveForm3"><input id="name3" placeholder="给版本起个名字，例如 试讲后" maxlength="65" aria-label="版本名称"><button id="save3" data-icon="page" class="primary3">保存版本</button></form>
+ <p id="historyTip3">每个版本都保留这页的画面和各步讲稿。恢复前会先保存当前内容。</p>
+ <div id="list3"></div>
+</dialog>
+<dialog id="review3" class="dialog3" aria-labelledby="restoreTitle3">
+ <div class="dh"><h2 id="restoreTitle3">对照版本</h2><button data-dismiss data-icon="x" aria-label="关闭对照"></button></div>
+ <p class="locator3"></p><div id="changes3"></div>
+ <footer><button data-dismiss>返回</button><button id="return3" class="primary3">恢复整页</button></footer>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<template id="source"><iframe srcdoc="@@PORTAL@@"></iframe></template>
+<script type="application/json" id="course">@@SLIDES@@</script>
+<script type="application/json" id="images">@@IMAGES@@</script>
+<script type="application/json" id="initial">{}</script>
+<script>
+const courseInfo=@@META@@
+@@LIB@@
+@@APP@@
+@@EDITOR@@
+frame.srcdoc=source
+</script></body></html>

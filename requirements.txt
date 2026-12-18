@@ -1,0 +1,4 @@
+# Tested on Apple Silicon with Python 3.12 and FFmpeg on PATH.
+mlx-whisper==0.4.3
+mlx==0.32.3
+numpy==2.5.4

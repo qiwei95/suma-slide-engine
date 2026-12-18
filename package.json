@@ -1,0 +1,9 @@
+{
+  "name":"suma-slide-engine",
+  "version":"1.0.0",
+  "private":true,
+  "type":"module",
+  "engines":{"node":">=22"},
+  "bin":{"suma-slides":"bin/slides.mjs"},
+  "scripts":{"start":"node bin/slides.mjs serve example","test":"node --test test/course.test.mjs","build":"node bin/slides.mjs build example"}
+}

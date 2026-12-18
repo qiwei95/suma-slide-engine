@@ -1,0 +1,15 @@
+课程工作稿/
+.work/
+.env
+.env.*
+*.swp
+.DS_Store
+node_modules/
+*.wav
+*.aiff
+*.webm
+*.m4a
+dist/
+review-dist/
+draft-dist/
+course.review.json

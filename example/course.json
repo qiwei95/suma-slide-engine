@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "id": "engine-example",
+  "title": "把问题问具体",
+  "slides": [
+    {
+      "module": 1,
+      "number": 1,
+      "title": "把问题问具体",
+      "layout": "cover",
+      "steps": [
+        {
+          "name": "开场",
+          "label": "WhatsApp",
+          "heading": "把问题",
+          "accent": "问具体",
+          "text": "同一件事，换个问法。",
+          "cue": "让学员回想刚才收到的一条消息。",
+          "say": "有没有人接到过这样的 WhatsApp？对方只问你，做得怎样了？"
+        }
+      ]
+    },
+    {
+      "module": 1,
+      "number": 2,
+      "title": "怎样问，才容易回？",
+      "layout": "compare",
+      "heading": "怎样问，才容易回？",
+      "motion": "wipe",
+      "items": [
+        {
+          "title": "做得怎样了？",
+          "text": "哪一件事？"
+        },
+        {
+          "title": "海报几点能发给我？",
+          "text": "我想下午三点前发给客户。"
+        }
+      ],
+      "steps": [
+        {
+          "name": "先看第一句",
+          "show": 1,
+          "say": "如果同事手上有三个项目，他可能要先问你在讲哪一个。",
+          "cue": "停一下，让学员试着回一句。"
+        },
+        {
+          "name": "再看第二句",
+          "show": 2,
+          "say": "这里讲清楚了要哪张海报，也交代了为什么要问时间。",
+          "cue": "请学员说说这次可以怎样回。"
+        }
+      ]
+    }
+  ]
+}
