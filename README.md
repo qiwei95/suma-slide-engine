@@ -8,7 +8,7 @@
 
 *Shared instructor console, interactive slide player and local voice tools for SUMA courses.*
 
-![Version](https://img.shields.io/badge/version-1.0.0-1f3a68)
+![Version](https://img.shields.io/badge/version-1.1.0-1f3a68)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-c9a227)
@@ -27,6 +27,8 @@
 
 | | 功能 | 说明 |
 |---|---|---|
+| 🎨 | **自由设计页** | 每页的画面单独设计，背景、翻页和投影由引擎处理，写法见 [FORMAT.md](FORMAT.md) |
+| ✅ | **选稿页** | 整门课在一个网页看完，两个版本并排选，意见一次复制 |
 | 🎤 | **讲师台** | 每一步都有讲稿（`say`）和画面提示（`cue`），学员看不到 |
 | 🖥️ | **双屏投影** | 点「标签页投影」，拖到第二屏全屏播放，讲师台和学员画面同步翻页 |
 | ✏️ | **现场备课** | 在浏览器里直接改文字、图片和讲稿，可以存版本、对照和恢复 |
@@ -76,6 +78,7 @@ node "$E" build "$C"
 | `new <目录> --title "课名" [--id slug]` | 只为新目录创建课程封面、assets、使用说明、忽略规则和 Mac 启动器。已存在的目录不会被覆盖 |
 | `check <目录> [--review]` | 检查配置、资源和编译。模块和页码的组合不能重复 |
 | `serve <目录> [--open] [--review]` | 启动本机讲师台 |
+| `pick <目录> [--open] [--review]` | 生成选稿页 `dist/pick/index.html`。它含讲师稿，不发给学生 |
 | `build <目录> [--draft \| --review]` | 生成 `dist/index.html`、`dist/lecturer/index.html` 和 `dist/讲师稿.md`。**只把第一个 HTML 发给学生** |
 
 <details>
@@ -104,7 +107,11 @@ node "$E" build "$C"
 
 ## 📐 课程格式
 
-可以直接参考 [两页样本](example/course.json)。`course.json` 必须有 `format: 1`、`id`、`title` 和 `slides`。每页可以直接写在 `slides` 里，也可以用相对于课程根目录的路径指向单独的 JSON。每页至少一个步骤。
+**新课用自由设计页**：一页一个 Markdown 讲师稿加一个 HTML 画面，`course.json` 的 `slides` 写 `"slides/m01-01.md"`。完整写法见 [FORMAT.md](FORMAT.md)。
+
+重点页可以放两个版本，用 `pick` 并排看。意见按步骤记录，改过的页会重新问，没动过的页不用再看。已有的 `standalone` 课程也能用 `pick` 整门复查。
+
+下面是 JSON 页，适合封面和简单页面。可以直接参考 [两页样本](example/course.json)。`course.json` 必须有 `format: 1`、`id`、`title` 和 `slides`。每页可以直接写在 `slides` 里，也可以用相对于课程根目录的路径指向单独的 JSON。每页至少一个步骤。
 
 ```jsonc
 {
@@ -140,6 +147,8 @@ node "$E" build "$C"
 ```text
 bin/slides.mjs     建课、检查、启动和导出
 src/build.mjs      编译课件和讲师界面
+src/scene.mjs      自由设计页（样式在 scene.css）
+src/pick.mjs       选稿页（界面在 pick.html）
 src/server.mjs     本机服务（只绑定回环地址）
 src/               学员动画、讲师台、Markdown、编辑、版本和投影
 example/           两页示例课程
@@ -170,7 +179,8 @@ test/              自动检查
 
 ```sh
 npm test                 # 结构与保存测试
-node test/console.cjs    # 浏览器检查（需要 Playwright 和本机 Chrome）
+node test/console.cjs    # 讲师台浏览器检查（需要 Playwright 和本机 Chrome）
+node test/pick.cjs       # 选稿页浏览器检查
 ```
 
 可以用 `SUMA_TEST_WAV` 指定一段合成录音来测试本机模型。运行检查不需要真实讲师稿。
@@ -183,6 +193,7 @@ node test/console.cjs    # 浏览器检查（需要 Playwright 和本机 Chrome�
 
 | 日期 | 版本 | 内容 |
 |---|---|---|
+| 2026-12-23 | 1.1 | 加入自由设计页、两个版本和选稿页。`assets/` 里课件要播的影音不再被 Git 忽略 |
 | 2026-12-18 | 1.0 | 发布：独立建课、按课存稿、审稿与导出、已有播放器接入 |
 
 ---

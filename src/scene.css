@@ -1,0 +1,21 @@
+/* What every free page gets: background, header, sizes and a few motion classes.
+   Single-class rules, so anything a page writes itself wins. */
+.stage.scene{--xs:1.6cqw;--s:2cqw;--m:2.5cqw;--l:3.2cqw;--xl:4.4cqw;--xxl:6.4cqw;--line:#a3ccf445;--soft:#c5dcf5;--ease:cubic-bezier(.16,1,.3,1);
+ background:radial-gradient(ellipse 62% 90% at 91% 10%,#0e437c,transparent),linear-gradient(114deg,#061833,var(--navy) 62%,#0a2a53)}
+.scene:before{display:none}
+.scene header .tag{margin-left:auto;padding:0;border:0;font-size:var(--xs);color:var(--soft)}
+:where(.scene) em{font-style:normal;color:var(--gold)}
+:where(.scene) b{font-weight:650}
+:where(.scene) svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:where(.scene) .at{position:absolute;left:calc(var(--x)*1cqw);top:calc(var(--y)*1cqw);width:calc(var(--w)*1cqw);margin:0}
+:where(.scene) .ah{height:calc(var(--h)*1cqw)}
+:where(.scene) .in{animation:sc-in .45s var(--t,0s) var(--ease) both}
+:where(.scene) .pop{animation:sc-pop .45s var(--t,0s) cubic-bezier(.3,1.5,.5,1) both}
+:where(.scene) .draw{stroke-dasharray:1;animation:sc-draw .8s var(--t,0s) ease-out both}
+:where(.scene) .h{font-size:var(--xl);font-weight:650;line-height:1.25;letter-spacing:-.02em}
+:where(.scene) .c{text-align:center}
+:where(.scene) .mono{font-family:ui-monospace,Menlo,monospace;letter-spacing:-.03em}
+:where(.scene) button:focus-visible{outline:.3cqw solid #fff;outline-offset:.3cqw}
+@keyframes sc-in{from{opacity:0;transform:translateY(1.2cqw)}}
+@keyframes sc-pop{from{opacity:0;transform:scale(.4)}}
+@keyframes sc-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}

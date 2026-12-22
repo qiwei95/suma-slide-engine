@@ -1,11 +1,14 @@
 import {readFile,realpath} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import {dirname,join,extname,resolve,relative,isAbsolute} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {indexCourse,markdown} from './notebook.mjs'
+import {parseSlide,buildScene} from './scene.mjs'
 const here=dirname(fileURLToPath(import.meta.url))
 const load=(file,encoding='utf8')=>readFile(join(here,file),encoding)
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const safe=value=>JSON.stringify(value).replaceAll('<','\\u003c')
+const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0,10)
 const pad=n=>String(n).padStart(2,'0')
 const need=(test,msg)=>{if(!test)throw Error(msg)}
 function label(v,name){
@@ -32,6 +35,31 @@ async function image(root,path){
  const type=bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP'?'webp':bytes[0]===255&&bytes[1]===216?'jpeg':bytes[0]===137&&bytes.toString('ascii',1,4)==='PNG'?'png':''
  need(type===mime&&bytes.length<=8000000,'请检查图片的格式和大小，最多 8 MB')
  return 'data:image/'+mime+';base64,'+bytes.toString('base64')
+}
+async function media(root,path){
+ const bytes=await readFile(await inside(root,path))
+ need(bytes.length<=40000000,path+' 超过 40 MB，请先压缩')
+ return bytes.toString('base64')
+}
+async function readSlide(root,entry){
+ if(typeof entry!=='string')return entry
+ const source=await courseFile(root,entry)
+ return entry.endsWith('.md')?{...parseSlide(source,entry),folder:dirname(entry)}:JSON.parse(source)
+}
+// The first step carries the page. Later steps only mark a click on the same page.
+async function scenePage(root,course,slide,index,logo,version){
+ const source=await courseFile(root,join(slide.folder,slide.scenes[version]))
+ const scene=await buildScene(source,slide.key,{loadImage:path=>image(root,path),loadMedia:path=>media(root,path)})
+ const header='<header data-static><img src="'+logo+'" alt="'+escape(course.brand)+'"><span>Module '+pad(slide.module)+'　·　'+escape(slide.title)+'</span>'+(slide.tag?'<span class="tag">'+escape(slide.tag)+'</span>':'')+'</header>'
+ return {...scene,frames:slide.steps.map((_,k)=>'<template data-step="'+slide.key+(k?'-'+(k+1):'')+'" data-page="'+(index+1)+'" data-part="'+k+'"'+
+  (k?' data-same="'+slide.key+'"></template>':'><div class="stage scene" data-motion="none" data-key="'+slide.key+'">'+header+scene.html+'</div></template>'))}
+}
+// Scripts and media are stored once per course, outside the slide templates.
+function sceneAssets(result){
+ const scripts=result.map(r=>r.script).filter(Boolean).join(',\n').replaceAll('</script','<\\/script')
+ const files=Object.entries(Object.assign({},...result.map(r=>r.media)))
+ return files.map(([path,f])=>'<script type="application/octet-stream" data-file="'+escape(path)+'" data-type="'+f.type+'">'+f.data+'</script>').join('')+
+ (scripts?'<script>window.SumaScenes={'+scripts+'}</script>':'')
 }
 function thumb(s,theme){
  const title=Array.from(s.title)
@@ -74,16 +102,18 @@ async function stage(root,course,slide,step,k,index,logo){
  '<header data-static><img src="'+logo+'" alt="'+escape(course.brand)+'"><span>'+escape(slide.prefix)+'</span><small>'+pad(index+1)+' / '+pad(course.slides.length)+'</small></header>'+
  (kind==='cover'?motif:'')+body+picture+(foot?'<footer data-static>'+foot+'</footer>':'')+'</div></template>'
 }
-async function native(root,course,logo,font){
+async function native(root,course,logo,font,version){
  need(Array.isArray(course.slides)&&course.slides.length,'课程至少需要一页')
  const theme={navy:'#08244a',blue:'#07569c',gold:'#ffb63d',...course.theme}
  const colors=['navy','blue','gold'].map(k=>{need(/^#[a-f0-9]{6}$/i.test(theme[k]),'theme.'+k+' 需要 #RRGGBB');return '--'+k+':'+theme[k]}).join(';')
- const [css,controls,fs,show,custom,raw]=await Promise.all([
-  load('show.css'),load('fullscreen.css'),load('fullscreen.js'),load('show.js'),
+ const [css,scene,controls,fs,show,custom,all]=await Promise.all([
+  load('show.css'),load('scene.css'),load('fullscreen.css'),load('fullscreen.js'),load('show.js'),
   course.css?courseFile(root,course.css):'',
-  Promise.all(course.slides.map(async s=>typeof s==='string'?JSON.parse(await courseFile(root,s)):s))
+  Promise.all(course.slides.map(s=>readSlide(root,s)))
  ])
  need(!/<\/style|@import|url\s*\(/i.test(custom),'自订 CSS 只用于本地样式和动画，请使用 image 加入图片')
+ // Version 1 holds only the pages that offer a second design.
+ const raw=version?all.filter(s=>s.scenes?.[version]):all
  const result=await Promise.all(raw.map(async(s,i)=>{
    const m=s.module??1,n=s.number??(i+1)
    for(const x of [m,n])need(Number.isSafeInteger(x)&&x>0&&x<=9999,'module、number 应为 1 至 9999')
@@ -92,11 +122,13 @@ async function native(root,course,logo,font){
    const key='m'+pad(m)+'-'+pad(n)
    const prefix='Module '+pad(m)+' · Slide '+pad(n)
    const parts=s.steps.map((step,k)=>({title:label(step.name??(k?'第 '+k+' 下':'开场'),'step.name'),cue:stepText(step.cue??'','cue'),say:stepText(step.say??'','say')}))
-   const frames=await Promise.all(s.steps.map((step,k)=>stage(root,course,{...s,title,key,prefix},step,k,i,logo)))
-   return {slide:{title,key,prefix,parts},frames:frames.join(''),thumbnail:s.thumbnail?await image(root,s.thumbnail):thumb({title},theme)}
+   const full={...s,title,key,prefix,module:m}
+   const built=s.scenes?await scenePage(root,course,full,i,logo,version):{frames:await Promise.all(s.steps.map((step,k)=>stage(root,course,full,step,k,i,logo)))}
+   const frames=built.frames.join('')
+   return {slide:{title,key,prefix,parts},page:{key,versions:s.scenes?.length??1,rev:digest([title,s.tag,parts,built.html??s,built.script,built.media])},frames,script:built.script,media:built.media,thumbnail:s.thumbnail?await image(root,s.thumbnail):thumb({title},theme)}
  }))
- const html='<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>'+escape(course.title)+' · 学员投影</title><style>@font-face{font-family:Hanken;src:url(data:font/woff2;base64,'+font+') format("woff2");font-weight:100 900}:root{'+colors+'}\n'+css+'\n'+controls+'\n'+custom+'</style></head><body><main tabindex="0" aria-label="'+escape(course.title)+'"></main>'+result.map(r=>r.frames).join('')+'<script>'+fs+'\n'+show+'</script></body></html>'
- return {slides:result.map(r=>r.slide),images:result.map(r=>r.thumbnail),html}
+ const html='<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>'+escape(course.title)+' · 学员投影</title><style>@font-face{font-family:Hanken;src:url(data:font/woff2;base64,'+font+') format("woff2");font-weight:100 900}:root{'+colors+'}\n'+css+'\n'+scene+'\n'+controls+'\n'+custom+'</style></head><body><main tabindex="0" aria-label="'+escape(course.title)+'"></main>'+result.map(r=>r.frames).join('')+sceneAssets(result)+'<script>'+fs+'\n'+show+'</script></body></html>'
+ return {slides:result.map(r=>r.slide),images:result.map(r=>r.thumbnail),pages:result.map(r=>r.page),html}
 }
 // A trusted prior release with a custom animated player may keep its existing visuals.
 async function standalone(root,config){
@@ -104,9 +136,9 @@ async function standalone(root,config){
  const block=id=>JSON.parse(doc.split('id="'+id+'">')[1].split('</script>')[0])
  const slides=block('course'), images=block('images').map(v=>'data:image/jpeg;base64,'+v)
  need(slides.length&&slides.length===images.length&&html.includes('</body>')&&!html.includes('id="initial">')&&!html.includes('id="course">')&&!html.includes('id="visuals3">'),'请提供未嵌入讲稿的原始学员版和配套讲师版')
- return {slides,images,html}
+ return {slides,images,html,pages:slides.map((s,i)=>({key:s.key,versions:1,rev:digest([s.parts,images[i]])}))}
 }
-export async function compile(directory,manifest='course.json'){
+export async function compile(directory,manifest='course.json',version=0){
  const root=await realpath(directory)
  const course=JSON.parse(await courseFile(root,manifest))
  need(course.format===1&&validId(course.id),'请检查课程 format 和唯一 id')
@@ -120,7 +152,7 @@ export async function compile(directory,manifest='course.json'){
    course.logo?image(root,course.logo):load('suma-college.webp','base64').then(v=>'data:image/webp;base64,'+v),
    load('hanken.woff2','base64'),...['lecturer.html','lecturer.css','studio.css','lecturer.js','editor.js','player.js','notebook.mjs','state.mjs'].map(f=>load(f))
  ])
- const {slides,images,html}=course.standalone?await standalone(root,course.standalone):await native(root,course,logo,font)
+ const {slides,images,html,pages}=course.standalone?await standalone(root,course.standalone):await native(root,course,logo,font,version)
  for(const slide of slides){slide.courseTitle=course.title;slide.courseId=course.id}
  const items=indexCourse(slides)
  const codes=slides.map(s=>s.code)
@@ -132,5 +164,5 @@ export async function compile(directory,manifest='course.json'){
  const lib=notebook.replace(/^export /gm,'')+'\n'+state.replace(/^import .*\n/,'').replace(/^export /gm,'')
  const args={CSS:css+'\n'+theme,LOGO:logo,BRAND:escape(course.brand),TITLE:escape(course.title),META:safe(meta),FONT:font,SLIDES:safe(slides),IMAGES:safe(images),LIB:lib,APP:app,EDITOR:editor,PORTAL:escape(projection)}
  const instructor=template.replace(/@@([A-Z]+)@@/g,(_,key)=>{need(Object.hasOwn(args,key),'缺少模板变量 '+key);return args[key]})
- return {course,slideCount:slides.length,items,root,projection,instructor,notes:markdown(items,{})}
+ return {course,slideCount:slides.length,items,pages,root,projection,instructor,notes:markdown(items,{})}
 }

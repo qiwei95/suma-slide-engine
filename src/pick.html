@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>选稿 · @@TITLE@@</title>
+<style>
+:root{--navy:#08244a;--gold:#ffb63d;--ink:#13233a;--dim:#56677f;--line:#d5deea;--bg:#eef2f7}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Microsoft Yahei",system-ui,sans-serif}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 16px}
+button:hover{border-color:#8fa6c4}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:3px solid #5fa5f3;outline-offset:2px}
+button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.main{background:var(--gold);border-color:var(--gold);font-weight:600}.main:hover{border-color:#c98515}
+.app{display:grid;grid-template-columns:248px 1fr;height:100vh}
+nav{display:flex;flex-direction:column;min-height:0;background:#fff;border-right:1px solid var(--line)}
+nav h1{margin:0;padding:18px 20px 10px;font-size:17px;line-height:1.4}
+#list{flex:1;overflow:auto;padding:0 10px}
+#list button{display:grid;grid-template-columns:22px 1fr auto;gap:6px;width:100%;padding:8px 10px;border:0;background:none;text-align:left;font-size:14.5px;line-height:1.4}
+#list button:hover{background:#f2f6fb}#list button[aria-current=true]{background:var(--navy);color:#fff}
+#list span{color:var(--dim)}
+#list i{font-style:normal;font-weight:650;color:#1a7f4b}#list i.todo{color:#a85600}
+#list [aria-current=true] span,#list [aria-current=true] i{color:#fff}
+#done{padding:14px 20px 18px;border-top:1px solid var(--line)}#done p{margin:0 0 10px;font-size:14px;color:var(--dim)}#done button,#done textarea{width:100%}
+main{display:flex;flex-direction:column;gap:12px;padding:16px 24px 18px;min-width:0;min-height:0}
+#view{display:flex;justify-content:center;gap:8px}#view button{padding:4px 14px;font-size:14.5px}
+#stage{flex:1;display:grid;place-content:center;grid-template-columns:min(100%,var(--fit));gap:16px;min-height:0;--fit:calc((100vh - 310px)*16/9)}
+#stage.two{--fit:calc((100vh - 354px)*16/9)}
+#stage.pair{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+#stage figure{margin:0}#stage figcaption{display:none;margin-bottom:6px;font-weight:650;text-align:center}
+iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#061833}
+#bar{display:flex;justify-content:center;align-items:center;gap:12px}#bar b{min-width:280px;text-align:center}
+#bar .main{padding:10px 26px}
+#foot{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;height:196px}
+.pair figcaption{display:block!important}.pair~#foot{flex:1;height:auto;min-height:196px}#stage.pair{flex:none}
+#say,#reply{min-height:0;border-radius:10px;background:#fff;border:1px solid var(--line)}
+#say{padding:12px 20px;overflow:auto;white-space:pre-wrap}#say em{display:block;margin-bottom:8px;font-style:normal;font-size:14.5px;color:var(--dim)}
+#reply{display:flex;flex-direction:column;gap:8px;padding:12px;overflow:auto}
+#choose{display:flex;gap:8px}#choose button{flex:1;padding:6px}
+#reply textarea{flex:1;min-height:64px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;resize:none}
+#reply ul{margin:0;padding:0 4px;list-style:none;font-size:14px;line-height:1.5;color:var(--dim)}
+@media(max-width:1000px){.app{grid-template-columns:1fr;height:auto}#list{max-height:200px}#stage,#stage.pair{grid-template-columns:1fr}#foot{grid-template-columns:1fr;height:auto}#say{max-height:260px}#bar{flex-wrap:wrap}#bar b{min-width:0;order:-1;width:100%}}
+</style></head><body><div class="app">
+<nav aria-label="页面"><h1>@@TITLE@@</h1><div id="list"></div><div id="done"><p></p><button class="main" id="copy">复制结果</button></div></nav>
+<main><div id="view" role="group" aria-label="看哪个版本"><button data-view="2">A 和 B 并排</button><button data-view="0">只看 A</button><button data-view="1">只看 B</button></div>
+<div id="stage"><figure><figcaption>A</figcaption><iframe title="A 版" allow="autoplay;clipboard-write"></iframe></figure><figure><figcaption>B</figcaption><iframe title="B 版" allow="autoplay;clipboard-write"></iframe></figure></div>
+<div id="bar"><button id="prev">← 上一步</button><b id="step"></b><button id="replay">重播这页</button><button class="main" id="next">下一步 →</button></div>
+<div id="foot"><div id="say" tabindex="0" aria-label="讲师稿"></div><div id="reply"><div id="choose" role="group" aria-label="选哪个版本"><button data-pick="A">选 A</button><button data-pick="B">选 B</button><button data-pick="都不要">都不要</button></div><textarea aria-label="这一步哪里要改" placeholder="这一步哪里要改？不写就是可以。"></textarea><ul></ul></div></div></main></div>
+<script type="application/json" id="a">@@A@@</script><script type="application/json" id="b">@@B@@</script>
+<script>
+const {id,title,pages}=@@PAGES@@
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],KEY='suma:pick:'+id
+const frames=$$('iframe'),field=$('#reply textarea')
+const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+// An answer belongs to the exact page it was given for. A page that changed asks again.
+function restore(p){
+ const old=saved.votes?.[p.key]
+ if(!old)return {notes:{}}
+ if(old.revs.join()===p.revs.join())return old
+ if(p.revs.length===1&&old.pick&&old.revs['AB'.indexOf(old.pick)]===p.revs[0])return {seen:true,notes:{}}
+ const said=[old.pick&&'选 '+old.pick,...Object.values(old.notes)].filter(Boolean).join('；')
+ return {notes:{},before:said||old.before,changed:true}
+}
+let votes=Object.fromEntries(pages.map(p=>[p.key,{...restore(p),revs:p.revs}]))
+let at=Math.max(0,pages.findIndex(p=>p.key===saved.at)),step=0,view=2
+const page=()=>pages[at],vote=()=>votes[page().key],here=()=>page().start+step
+const noted=v=>Object.entries(v.notes).filter(([,t])=>t.trim())
+const chosen=p=>p.two===null||!!votes[p.key].pick
+function keep(change){
+ votes={...votes,[page().key]:{...vote(),...change}}
+ try{localStorage.setItem(KEY,JSON.stringify({at:page().key,votes}))}catch{}
+ menu()
+}
+const deck=i=>frames[i].contentDocument?.querySelector('main[data-position]')
+const signal=(i,type,detail)=>frames[i].contentWindow.dispatchEvent(new frames[i].contentWindow.CustomEvent('suma:'+type,{detail}))
+function send(i,n){
+ const main=deck(i)
+ if(main&&Number(main.dataset.position)!==n)signal(i,'jump',n)
+}
+const shown=i=>page().two===null?i===0:view===2||view===i
+// Only one version makes sound. A hidden one stops playing.
+function sound(){
+ frames.forEach((f,i)=>f.contentDocument?.querySelectorAll('video,audio').forEach(m=>{
+  if(!shown(i))m.pause()
+  const quiet=i===1&&shown(0)
+  if(quiet&&!m.muted){m.muted=true;m.dataset.quiet='1'}
+  else if(!quiet&&m.dataset.quiet){m.muted=false;delete m.dataset.quiet}
+ }))
+}
+function go(n){
+ const last=pages.at(-1)
+ n=Math.max(0,Math.min(n,last.start+last.steps.length-1))
+ const next=pages.findLastIndex(p=>p.start<=n)
+ if(next!==at)view=2
+ at=next;step=n-page().start
+ send(0,n)
+ if(page().two!==null)send(1,page().two+step)
+ keep(step===page().steps.length-1?{seen:true,changed:false}:{})
+ paint()
+}
+const KEYS={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}
+function steer(e){
+ if(e.target.closest?.('textarea,input,select')||e.metaKey||e.ctrlKey||e.altKey||!KEYS[e.key])return
+ e.preventDefault();e.stopImmediatePropagation();go(here()+KEYS[e.key])
+}
+// A holds the whole course and reports its own moves. B holds only the paired pages,
+// so this page turns it. Clicking either slide moves both.
+function follow(i){
+ const main=deck(i),win=frames[i].contentWindow
+ if(!main){setTimeout(()=>follow(i),50);return}
+ if(i===0)new MutationObserver(()=>{
+  const n=Number(main.dataset.position)
+  if(n!==here())go(n)
+ }).observe(main,{attributes:true,attributeFilter:['data-position']})
+ else{
+  win.addEventListener('keydown',e=>{steer(e);if(!e.target.closest('textarea,input,select'))e.stopImmediatePropagation()},true)
+  win.addEventListener('click',e=>{
+   if(e.target.closest('button,a,input,select,textarea,label,[data-stay]'))return
+   e.stopImmediatePropagation();go(here()+1)
+  },true)
+ }
+ go(here())
+}
+function menu(){
+ $('#list').replaceChildren(...pages.map((p,i)=>{
+  const v=votes[p.key],b=make('button',''),open=noted(v).length>0
+  const mark=make('i',[p.two!==null&&(v.pick||(v.seen?'要选':'A / B')),open&&'要改',v.changed&&'改过了'].filter(Boolean).join(' ')||(v.seen?'✓':''))
+  mark.className=v.seen&&chosen(p)&&!open?'':'todo'
+  b.append(make('span',i+1),make('div',p.title),mark)
+  b.setAttribute('aria-current',i===at);b.onclick=()=>go(p.start)
+  return b
+ }))
+ const unseen=pages.filter(p=>!votes[p.key].seen).length,open=pages.filter(p=>votes[p.key].seen&&!chosen(p)).length
+ $('#done p').textContent=[unseen&&'还有 '+unseen+' 页没看完',open&&open+' 页还没选'].filter(Boolean).join('，')||'全部看完了'
+}
+function paint(){
+ const p=page(),s=p.steps[step],two=p.two!==null,v=vote()
+ $('#view').hidden=$('#choose').hidden=!two
+ $('#stage').className=(two?'two ':'')+(two&&view===2?'pair':'')
+ $$('#stage figure').forEach((f,i)=>f.hidden=!shown(i))
+ $$('[data-view]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.view)===view))
+ $$('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===v.pick))
+ $('#step').textContent=(step+1)+' / '+p.steps.length+'　'+s.title
+ $('#say').replaceChildren(...(s.cue?[make('em','提示：'+s.cue)]:[]),s.say||'（这一步没有讲稿）');$('#say').scrollTop=0
+ field.value=v.notes[step]||''
+ $('#prev').disabled=here()===0
+ $('#next').disabled=at===pages.length-1&&step===p.steps.length-1
+ $('#next').textContent=step<p.steps.length-1?'下一步 →':'下一页 →'
+ const rest=noted(v).filter(([k])=>Number(k)!==step).map(([k,t])=>p.steps[k].title+'：'+t)
+ $('#reply ul').replaceChildren(...[v.before&&'上次你写：'+v.before,...rest].filter(Boolean).map(t=>make('li',t)))
+ sound()
+}
+function result(){
+ const name=p=>p.key+' '+p.title
+ const lines=pages.flatMap(p=>[
+  ...(p.two!==null&&votes[p.key].pick?[name(p)+'：'+(votes[p.key].pick==='都不要'?'A 和 B 都不要':'选 '+votes[p.key].pick)]:[]),
+  ...noted(votes[p.key]).map(([k,t])=>name(p)+' · 第 '+(Number(k)+1)+' 步「'+p.steps[k].title+'」：'+t.trim().replace(/\s*\n\s*/g,' '))
+ ])
+ const fine=pages.filter(p=>p.two===null&&votes[p.key].seen&&!noted(votes[p.key]).length).length
+ const open=pages.filter(p=>!chosen(p)),unseen=pages.filter(p=>p.two===null&&!votes[p.key].seen)
+ return ['《'+title+'》选稿结果',...lines,fine&&(lines.length?'其他 ':'')+fine+' 页可以。',open.length&&'还没选：'+open.map(name).join('、'),unseen.length&&'还没看完：'+unseen.map(name).join('、')].filter(Boolean).join('\n')
+}
+$('#next').onclick=()=>go(here()+1)
+$('#prev').onclick=()=>go(here()-1)
+$('#replay').onclick=()=>{
+ if(step)go(page().start)
+ else frames.forEach((_,i)=>{if(shown(i))signal(i,'replay')})
+ sound()
+}
+$$('[data-view]').forEach(b=>b.onclick=()=>{view=Number(b.dataset.view);paint()})
+$$('[data-pick]').forEach(b=>b.onclick=()=>{keep({pick:vote().pick===b.dataset.pick?undefined:b.dataset.pick});paint()})
+field.oninput=()=>keep({notes:{...vote().notes,[step]:field.value}})
+$('#copy').onclick=async()=>{
+ const b=$('#copy')
+ try{await navigator.clipboard.writeText(result());b.textContent='已复制，贴回对话'}
+ catch{
+  const box=$('#done textarea')||b.parentNode.insertBefore(make('textarea',''),b)
+  box.rows=6;box.value=result();box.select();b.textContent='按 ⌘C 复制'
+ }
+ setTimeout(()=>{b.textContent='复制结果'},4000)
+}
+addEventListener('keydown',steer)
+for(const [i,name] of ['a','b'].entries()){
+ const html=JSON.parse(document.getElementById(name).textContent)
+ if(!html)continue
+ frames[i].onload=()=>follow(i)
+ frames[i].srcdoc=html
+}
+menu();paint()
+</script></body></html>
