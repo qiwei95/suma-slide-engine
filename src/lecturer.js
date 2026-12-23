@@ -16,7 +16,7 @@ const ui={
  notes:'M6 3h14v18H6z M3 7h5m-5 5h5m-5 5h5m3-10h5m-5 5h5m-5 5h3',
  undo:'M8 4 3 9l5 5M4 9h11a6 6 0 0 1 0 12h-4',
  copy:'M9 9h12v12H9z M15 5V3H3v12h2',
- motion:'M3 5h18v14H3z M10 9v6l5-3Z',forward:'m5 6 6 6-6 6m8-12 6 6-6 6',x:'M6 6l12 12M6 18 18 6',
+ x:'M6 6l12 12M6 18 18 6',
  page:'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6m-6 4h6',
  download:'M3 15v5h18v-5M12 3v12m-5-5 5 5 5-5',upload:'M3 15v5h18v-5M12 15V3m-5 5 5-5 5 5',
  shade:'M3 5h18v14H3zM3 3l18 18',done:'m4 12 5 5L20 6'
@@ -33,7 +33,7 @@ function notice(msg){
  $('#notice').hidden=false;$('#notice').textContent=msg
  noticeTimer=setTimeout(()=>$('#notice').hidden=true,3400)
 }
-let pos=0,st=0,editing=false,type=20,rev=seed.rev||0,draft=validateDraft(seed.draft||{},items)
+let pos=0,st=0,editing=false,type=28,rev=seed.rev||0,draft=validateDraft(seed.draft||{},items)
 let studio=validateStudio(seed.studio||{pages:{},assets:{},versions:[]},items)
 let changed=0,saved=0,writing=false,pending,failed=false,blocked=false,undoStack=[],lastEdit='',lastTime=0
 const stored=()=>modeServer?'已存到电脑':'已存到浏览器'
@@ -108,7 +108,7 @@ function editState(){
  const row=thisRow(),note=current(row,draft)
  $('#restore').disabled=note.say===row.part.say&&note.cue===row.part.cue
  $('#undo').disabled=!undoStack.length
- $('#chars').textContent=Array.from(note.say).length+' 字'
+ $('#chars').textContent=Array.from(note.say).length+' 字，约 '+spell(seconds(row))
  $('#tasks').disabled=!items.some(r=>draft[r.id]?.brief?.trim())
 }
 for(const [field,id] of [['say','scriptText'],['cue','cueText'],['brief','brief']]){
@@ -143,63 +143,100 @@ function setMode(on,focus=false){
  document.body.classList.toggle('preparing',on)
  $('#teach').setAttribute('aria-pressed',String(!on));$('#prep').setAttribute('aria-pressed',String(on))
  $('#read').hidden=on;$('#write').hidden=!on
- $('#edit').textContent=on?'完成':'编辑';icon($('#edit'),on?'done':'pen')
- refresh()
+ refresh();settle();loadPeek()
  if(on&&focus)$('#scriptText').focus({preventScroll:true})
 }
 $('#teach').onclick=()=>setMode(false)
 $('#prep').onclick=()=>setMode(true)
-$('#edit').onclick=()=>setMode(!editing,true)
 $('#add').onclick=()=>setMode(true,true)
 function resize(delta){
- type=Math.max(16,Math.min(34,type+delta))
+ type=Math.max(20,Math.min(48,type+delta))
  document.documentElement.style.setProperty('--type',type+'px')
- $('#smaller').disabled=type<=16;$('#bigger').disabled=type>=34
- try{localStorage.setItem('suma:font-size',type)}catch{}
+ $('#smaller').disabled=type<=20;$('#bigger').disabled=type>=48
+ try{localStorage.setItem('suma:script-size',type)}catch{}
+ settle()
 }
-try{type=Number(localStorage.getItem('suma:font-size'))||20}catch{}
-resize(0)
-$('#smaller').onclick=()=>resize(-2);$('#bigger').onclick=()=>resize(2)
+// The whole course is one script. The current step sits in its own place among the others.
+const paper=$('.paper'),nowBox=$('#now'),calm=matchMedia('(prefers-reduced-motion:reduce)')
+let held=null,drawn
+// Paragraph breaks stay in the text (hidden), so copying, searching and caret positions still match the notes.
+function write(el,text){
+ el.replaceChildren(...text.split(/(\n\s*\n)/).map((t,i)=>{const node=make(i%2?'s':'p',t);node.hidden=!!(i%2);return node}))
+}
+const blocks=items.map((row,i)=>{
+ if(!row.k){const head=make('h3',row.slide.title);head.className='pageHead';head.append(make('small'));$('#ahead').before(head)}
+ const box=make('section'),side=make('div'),name=make('button',row.part.title)
+ box.className='step';side.className='side';name.title='跳到这一步'
+ side.append(name,make('p'));box.append(side,make('div'))
+ box.onclick=e=>{
+  if(!editing&&e.target!==name||!getSelection().isCollapsed)return
+  held=editing?{i,at:document.caretRangeFromPoint?.(e.clientX,e.clientY)}:null
+  jump(i)
+ }
+ $('#ahead').before(box)
+ return box
+})
+function fill(){
+ if(drawn===draft)return
+ drawn=draft
+ items.forEach((row,i)=>{
+  const {say,cue}=current(row,draft)
+  blocks[i].querySelector('p').textContent=cue;write(blocks[i].lastChild,say)
+ })
+ $$('.pageHead small').forEach((el,n)=>el.textContent='约 '+spell(total(items.filter(r=>r.index===n))))
+}
+// Read near the top with the last line still in sight. A long step moves up so its gold line stays visible.
+function aim(){
+ const view=paper.clientHeight,spare=view-nowBox.offsetHeight-$('#ahead').offsetHeight-12
+ return paper.scrollTop+nowBox.getBoundingClientRect().top-paper.getBoundingClientRect().top-Math.max(0,Math.min(view*.16,spare))
+}
+const settle=()=>paper.scrollTo({top:aim(),behavior:'instant'})
+new ResizeObserver(()=>{if(!editing)settle()}).observe(paper)
+function place(){
+ const box=blocks[pos]
+ if(box.nextSibling===nowBox)return
+ const top=box.getBoundingClientRect().top
+ blocks.forEach((b,i)=>{b.hidden=b===box;b.classList.toggle('past',i<pos)})
+ box.after(nowBox,$('#ahead'))
+ // Nothing moves under the eyes first; then the script glides to the reading line.
+ paper.scrollBy({top:nowBox.getBoundingClientRect().top-top,behavior:'instant'})
+ if(held?.i===pos){
+  const field=$('#scriptText'),{at}=held
+  field.focus({preventScroll:true})
+  const part=at?.startContainer.parentNode
+  if(part?.parentNode===box.lastChild){
+   let n=at.startOffset
+   for(let el=part.previousSibling;el;el=el.previousSibling)n+=el.textContent.length
+   field.setSelectionRange(n,n)
+  }
+ }else{
+  const y=aim()
+  paper.scrollTo({top:y,behavior:calm.matches||Math.abs(y-paper.scrollTop)>paper.clientHeight?'instant':'smooth'})
+ }
+ held=null
+}
 function refresh(){
- updateCount()
+ updateCount();fill()
  const row=thisRow(),note=current(row,draft)
  $('#label').textContent=row.part.title
- $('#speech').textContent=note.say;$('#welcome').hidden=!!note.say.trim()
+ write($('#speech'),note.say);$('#welcome').hidden=!!note.say.trim()
  $('#add').lastChild.textContent=pos===0?'写开场白':'添加讲稿'
  $('#cue').textContent=note.cue;$('.cuebox').hidden=!note.cue.trim()
  $('#scriptText').value=note.say;$('#cueText').value=note.cue;$('#brief').value=note.brief
- $('#scriptText').scrollTop=0;$('.paper').scrollTop=0
- editState()
+ $('.collab').hidden=!note.brief
+ editState();place();pace()
 }
+try{type=Number(localStorage.getItem('suma:script-size'))||28}catch{}
+resize(0)
+$('#smaller').onclick=()=>resize(-2);$('#bigger').onclick=()=>resize(2)
 function cover(index){
  const img=make('img');img.alt='';img.loading='eager'
  img.src=thumbs[index]
  return img
 }
 for(const [index,s] of slides.entries()){
- const caption=s.prefix+'　'+s.title
- $('#pick').add(new Option(caption,String(index)))
- const b=make('button');b.title=caption;b.setAttribute('aria-label',caption)
- b.append(cover(index),make('span',String(index+1).padStart(2,'0')))
- b.onclick=()=>jump(s.start);$('#strip').append(b)
+ $('#pick').add(new Option(s.prefix+'　'+s.title,String(index)))
 }
-const strip=$('#strip')
-function setStrip(){
- $('#stripBack').disabled=strip.scrollLeft<2
- $('#stripNext').disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-2
-}
-strip.onscroll=setStrip
-function alignStrip(index){
- const b=strip.children[index]
- for(const x of strip.children)x.setAttribute('aria-current',String(x===b))
- if(!strip.clientWidth)return
- const d=b.getBoundingClientRect().left-strip.getBoundingClientRect().left
- if(d<2||d+b.offsetWidth>strip.clientWidth-2)strip.scrollLeft+=d-strip.clientWidth/2+b.offsetWidth/2
- setStrip()
-}
-new ResizeObserver(()=>alignStrip(thisRow().index)).observe(strip)
-$('#stripBack').onclick=()=>strip.scrollLeft-=strip.clientWidth*.85
-$('#stripNext').onclick=()=>strip.scrollLeft+=strip.clientWidth*.85
 function search(){
  const query=$('#query').value.toLowerCase().trim(),filter=$('#filter').value,results=$('#results')
  results.replaceChildren()
@@ -260,7 +297,7 @@ async function copy(text){
  try{await navigator.clipboard.writeText(text);notice('已复制')}
  catch{$('#copyBody').value=text;$('#fallback').showModal();$('#copyBody').select()}
 }
-$('#toAI').onclick=()=>{$('#brief').focus();$('.collab').scrollIntoView({block:'nearest'})}
+$('#toAI').onclick=()=>{$('.collab').hidden=!$('.collab').hidden;$('#brief').focus()}
 $('#share').onclick=()=>copy(requestFor(thisRow(),draft)+'\n请把改好的口述稿单独放在一个代码块里，方便我复制到讲师台。')
 let pasteRow
 $('#paste').onclick=()=>{
@@ -316,18 +353,42 @@ $('#apply').onclick=()=>{
  $('#compare').close();setMode(true)
  const {row}=selected[0].change;jump(row.slide.start+row.k);notice('已采用 '+selected.length+' 处修改，可在备课模式撤销。')
 }
-let elapsed=0,since=null
+// Speaking time comes from the script: a Han character or digit counts once, an English word twice.
+const beats=text=>(text.match(/[\u3400-\u9fff]|\d|[A-Za-z']+/g)||[]).reduce((n,w)=>n+(/[A-Za-z]/.test(w)?2:1),0)
+const seconds=row=>Math.max(3,beats(current(row,draft).say)/230*60)
+const total=rows=>rows.reduce((n,r)=>n+seconds(r),0)
+const spell=s=>s<90?Math.max(5,Math.round(s/5)*5)+' 秒':Math.round(s/60)+' 分钟'
+let elapsed=0,since=null,spoken=0,minute=0
+const taught=()=>(elapsed+(since===null?0:performance.now()-since))/1000
+// After three minutes the forecast follows how fast this lesson is really going.
+const speed=()=>taught()>180&&spoken>60?Math.max(.4,Math.min(4,taught()/spoken)):1
+const moduleOf=slide=>slide.code.split('-')[0]
+function pace(){
+ const here=thisRow(),rows=items.filter(r=>moduleOf(r.slide)===moduleOf(here.slide)),pages=[...new Set(rows.map(r=>r.slide))]
+ const left=total(rows.slice(rows.indexOf(here)))*speed()
+ $('#module').textContent='Module '+moduleOf(here.slide).slice(1)+'　第 '+(pages.indexOf(here.slide)+1)+' / '+pages.length+' 页'
+ $('#finish').textContent=since===null?'照稿讲还要约 '+spell(left):'这个 Module 约 '+new Date(Date.now()+left*1000).toLocaleTimeString('en-MY',{hour:'numeric',minute:'2-digit'})+' 讲完'
+ $('#line').replaceChildren(...pages.map(s=>{
+  const own=rows.filter(r=>r.slide===s),time=total(own),b=make('button')
+  b.style.flexGrow=time
+  b.style.setProperty('--done',s===here.slide?total(own.slice(0,here.k+1))/time:Number(s.start<here.slide.start))
+  b.title=s.title+'，约 '+spell(time);b.setAttribute('aria-label',b.title);b.setAttribute('aria-current',String(s===here.slide))
+  b.onclick=()=>jump(s.start)
+  return b
+ }))
+}
 function tick(){
- const s=Math.floor((elapsed+(since===null?0:performance.now()-since))/1000)
+ const s=Math.floor(taught())
  $('#timer time').textContent=[...(s>=3600?[Math.floor(s/3600)]:[]),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')
+ if(since!==null&&Math.floor(Date.now()/20000)!==minute){minute=Math.floor(Date.now()/20000);pace()}
 }
 $('#timer').onclick=()=>{
  if(since===null)since=performance.now()
  else{elapsed+=performance.now()-since;since=null}
  icon($('#timer'),since===null?'play':'pause')
- $('#timer').title=since===null?'继续计时':'暂停计时';$('#timer').classList.toggle('active',since!==null);tick()
+ $('#timer').title=since===null?'继续计时':'暂停计时';$('#timer').classList.toggle('active',since!==null);tick();pace()
 }
-$('#resetTimer').onclick=()=>{elapsed=0;if(since!==null)since=performance.now();tick()}
+$('#resetTimer').onclick=()=>{elapsed=spoken=0;if(since!==null)since=performance.now();tick();pace()}
 setInterval(tick,500)
 function readHash(){
  const target=location.hash.slice(1)
@@ -350,8 +411,9 @@ function shade(value){
  $('#blank').textContent=black?'恢复投影':'暂黑'
  icon($('#blank'),'shade')
  if(ready)tell('shade',Number(value))
+ $('.stageWrap').classList.toggle('dark',value)
  $('#hint').classList.toggle('live',value)
- if(ready)$('#hint').textContent=value?'投影已暂黑。按 B 或点「恢复投影」继续。':'投影已连接。按 B 暂黑，投影窗口按 F 全屏。'
+ if(ready)$('#hint').textContent=value?'学员现在看到黑屏。':'投影正在同步。按 B 暂黑。'
 }
 $('#blank').onclick=()=>shade(!black)
 function disconnected(note){
@@ -362,8 +424,7 @@ function disconnected(note){
   if(peerUrl)URL.revokeObjectURL(peerUrl)
   projector=null;peerUrl='';channel='';remotePos=null;ready=false
   $('#cast').dataset.linked='false'
-  $('#tabCast').textContent='标签页投影'
-  $('#cast span').textContent='打开投影窗口'
+  $('#cast span').textContent='打开投影'
   $('#hint').textContent=note
 }
 function syncScreen(){
@@ -377,13 +438,12 @@ window.addEventListener('message',e=>{
     ready=true;remotePos=n;$('#blank').hidden=false
     $('#exitCast').hidden=$('#stopCast').hidden=false
     $('#cast').dataset.linked='true'
-    $('#tabCast').textContent='重开投影'
-    $('#cast span').textContent='切到投影窗口'
-    $('#hint').textContent='投影已同步。拖到第二屏后，点投影右上角「全屏」或按 F。在任一窗口按 ← → 都能同步翻页。'
+    $('#cast span').textContent='切到投影'
+    $('#hint').textContent='投影已同步。拖到第二屏，在那边按 F 全屏。'
     syncScreen()
   }else if(type==='fullscreen'){
     $('#hint').dataset.error='false'
-    $('#hint').textContent=n?'投影已全屏。在这里按 Esc 或点「退出全屏」即可退出。':'已退出网页全屏。投影仍在同步。'
+    $('#hint').textContent=n?'投影已全屏，正在同步。按 B 暂黑，按 Esc 退出全屏。':'投影已退出全屏，仍在同步。'
   }else if(type==='notFull'||type==='exitError'){
     $('#hint').dataset.error='true'
     $('#hint').textContent='若投影仍占满屏幕，请用窗口左上角的绿色按钮退出，或点「关闭投影」保留进度。'
@@ -395,9 +455,8 @@ window.addEventListener('message',e=>{
     if(n!==pos)jump(n)
   }
 })
-function startProjection(replaceView=false){
-  const active=projector&&!projector.closed
-  if(active&&!replaceView){projector.focus();return}
+function startProjection(){
+  if(projector&&!projector.closed){projector.focus();return}
   const nextChannel=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
   // Use a normal tab. A browser popup with restricted chrome can reject fullscreen on macOS.
   const projection=studentHTML().replace('<html ','<html data-start="'+pos+'" data-channel="'+nextChannel+'" ').replace(/<title>.*?<\/title>/,()=>'<title>'+document.querySelector('title').innerHTML.split(' · SUMA 讲师台')[0]+' · 学员投影</title>')
@@ -405,19 +464,17 @@ function startProjection(replaceView=false){
   const nextWindow=window.open(nextUrl,'_blank')
   if(!nextWindow){
     URL.revokeObjectURL(nextUrl)
-    $('#hint').textContent=active?'浏览器拦截了新标签，原投影仍在播放。请允许弹出窗口后重试。':'浏览器拦截了投影窗口。请允许此页弹出窗口后重试。'
+    $('#hint').textContent='浏览器拦截了投影窗口。请允许此页弹出窗口后重试。'
     $('#hint').dataset.error='true'
     return
   }
-  if(active)projector.close()
   disconnected('正在打开投影窗口…')
   $('#hint').dataset.error='false'
   projector=nextWindow;peerUrl=nextUrl;channel=nextChannel
   watchClose=setInterval(()=>{if(!projector||projector.closed)disconnected('投影窗口已关闭。可以从当前这一步重新打开。')},600)
   projector.focus()
 }
-$('#cast').onclick=()=>startProjection(false)
-$('#tabCast').onclick=()=>startProjection(true)
+$('#cast').onclick=startProjection
 $('#exitCast').onclick=()=>tell('exitFull',0)
 $('#stopCast').onclick=()=>{
   if(projector&&!projector.closed)projector.close()
@@ -427,23 +484,44 @@ function replayCover(){
   frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('suma:cover'))
   tell('cover',0)
 }
+// A silent second copy of the student page stays one step ahead.
+const peek=$('#peek'),wide=matchMedia('(min-width:1001px)')
+function whenReady(doc,then){
+ const check=()=>{const el=doc.querySelector('main[data-position]');if(el){wait.disconnect();then(el)}}
+ const wait=new MutationObserver(check)
+ wait.observe(doc,{childList:true,subtree:true});check()
+}
+const silent='<style>*,:before,:after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style><script>addEventListener("play",e=>{e.target.muted=true;e.target.pause()},true);window.AudioContext=class extends AudioContext{constructor(...a){super(...a);this.suspend();this.resume=async()=>{}}}<\/script>'
+function loadPeek(){
+ if(peek.srcdoc||editing||!wide.matches||!$('main[data-ready]'))return
+ peek.onload=()=>whenReady(peek.contentDocument,()=>{peek.contentWindow.SumaVisual?.paint(visuals());lookAhead()})
+ peek.srcdoc=studentHTML().replace(/<head[^>]*>/,head=>head+silent)
+}
+wide.onchange=loadPeek
+function lookAhead(){
+ const more=pos<items.length-1
+ $('#peekLabel').textContent=!more?'已经是最后一步':items[pos+1].k?'按下一步，学员会看到':'翻到下一页，学员会看到'
+ $('#peekWrap').classList.toggle('end',!more)
+ if(more&&peek.srcdoc)peek.contentWindow.dispatchEvent(new CustomEvent('suma:jump',{detail:pos+1}))
+}
 function render(){
  const el=frame.contentDocument.querySelector('main[data-position]')
  if(!el)return
+ const last=pos
  pos=Number(el.dataset.position)
+ if(pos===last+1){
+  if(ready&&since===null&&!elapsed)$('#timer').click()
+  else if(since!==null)spoken+=seconds(items[last])
+ }
  syncScreen()
  cancelSelection();const {slide,index,part,k}=items[pos]
  which=index;st=slide.start
  $('#pick').value=String(index)
  $('#where').textContent=(index+1)+' / '+slides.length
  const upcoming=items[pos+1]
- $('#ahead').disabled=!upcoming
- $('#ahead img')?.remove()
- $('#ahead i').hidden=false
- if(upcoming&&!upcoming.k){const img=cover(upcoming.index);img.loading='eager';$('#upLabel').before(img);$('#ahead i').hidden=true}
- $('#upLabel').textContent=!upcoming?'结束':upcoming.k?'下一步':'下一页'
- $('#upNext').textContent=!upcoming?'已到课程最后一步':upcoming.k?upcoming.part.title:upcoming.slide.title
- alignStrip(index);lastEdit='';refresh();pageTools()
+ $('#ahead').hidden=!upcoming
+ $('#upLabel').textContent=upcoming?.k?'按下一步':'翻到下一页'
+ lastEdit='';refresh();pageTools();lookAhead()
  const hint=frame.contentDocument.querySelector(courseInfo.copySelector||'[data-copy]')?.textContent
  const copyHint=$('#copyHint')
  copyHint.hidden=!hint;copyHint.textContent='复制示例';icon(copyHint,'copy')
@@ -459,7 +537,6 @@ function render(){
    const b=document.createElement('button');b.title=p.title;b.setAttribute('aria-label',p.title)
    b.className=i<k?'past':'';b.setAttribute('aria-current',String(i===k));b.onclick=()=>jump(slide.start+i);return b
  }))
- $('article').scrollTop=0
  history.replaceState(null,'','#'+slide.key+(k?'-'+(k+1):''))
 }
 function replay(){
@@ -470,6 +547,8 @@ $('#pick').onchange=e=>{jump(slides[Number(e.target.value)].start);e.target.blur
 $('#prev').onclick=()=>jump(pos-1)
 $('#ahead').onclick=$('#next').onclick=()=>jump(pos+1)
 window.addEventListener('hashchange',()=>jump(readHash()))
+// After a mouse click the keyboard goes back to turning pages.
+document.addEventListener('click',e=>{if(e.detail)e.target.closest?.('button')?.blur()})
 window.addEventListener('keydown',e=>{
  if(e.isComposing||document.querySelector('dialog[open]'))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();persist();notice('讲稿会自动保存。可从「文件」导出。');return}
@@ -477,7 +556,8 @@ window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return
  if(e.key.toLowerCase()==='b'&&ready&&!e.repeat){shade(!black);return}
  if(e.key==='/'||e.key.toLowerCase()==='g'){e.preventDefault();$('#directory').click();return}
- if(['ArrowRight','PageDown'].includes(e.key))jump(pos+1)
+ if([' ','Enter'].includes(e.key)&&e.target.closest('button,a'))return
+ if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))jump(pos+1)
  else if(['ArrowLeft','PageUp'].includes(e.key))jump(pos-1)
  else if(e.key==='Home'){jump(0);replayCover()}
  else if(e.key==='End')jump(items.length-1)
@@ -491,16 +571,12 @@ frame.onload=()=>{
    if(ready&&e.key.toLowerCase()==='b'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)shade(!black)
  })
  frame.contentWindow.addEventListener('suma:demo',e=>tell('demo',e.detail))
- const doc=frame.contentDocument
- const setup=()=>{
-  const el=doc.querySelector('main[data-position]')
-  if(!el)return
-  wait.disconnect()
+ whenReady(frame.contentDocument,el=>{
   const start=readHash()
+  $('main').dataset.ready=''
   new MutationObserver(render).observe(el,{attributes:true,attributeFilter:['data-position']})
   render()
   if(start)jump(start)
- }
- const wait=new MutationObserver(setup)
- wait.observe(doc,{childList:true,subtree:true});setup()
+  setTimeout(loadPeek,300)
+ })
 }

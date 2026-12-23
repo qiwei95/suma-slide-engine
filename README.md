@@ -8,7 +8,7 @@
 
 *Shared instructor console, interactive slide player and local voice tools for SUMA courses.*
 
-![Version](https://img.shields.io/badge/version-1.1.0-1f3a68)
+![Version](https://img.shields.io/badge/version-1.2.0-1f3a68)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-c9a227)
@@ -29,8 +29,8 @@
 |---|---|---|
 | 🎨 | **自由设计页** | 每页的画面单独设计，背景、翻页和投影由引擎处理，写法见 [FORMAT.md](FORMAT.md) |
 | ✅ | **选稿页** | 整门课在一个网页看完，两个版本并排选，意见一次复制 |
-| 🎤 | **讲师台** | 每一步都有讲稿（`say`）和画面提示（`cue`），学员看不到 |
-| 🖥️ | **双屏投影** | 点「标签页投影」，拖到第二屏全屏播放，讲师台和学员画面同步翻页 |
+| 🎤 | **讲师台** | 整门课的讲稿连成一条，金线是按下一步的位置。旁边同时看到学员现在的画面和下一步的画面，下面估计这个 Module 几点讲完 |
+| 🖥️ | **双屏投影** | 点「打开投影」，拖到第二屏全屏播放，讲师台和学员画面同步翻页 |
 | ✏️ | **现场备课** | 在浏览器里直接改文字、图片和讲稿，可以存版本、对照和恢复 |
 | 🎙️ | **语音改稿** | 用本机 Whisper 转写加 Apple Intelligence 改稿，音频不离开电脑 |
 | 📦 | **离线导出** | 导出单个 HTML，没有网络也能上课 |
@@ -45,8 +45,9 @@ node bin/slides.mjs serve example --open
 ```
 
 1. Mac 加 `--open` 会打开 Chrome。不加就在后台启动，用终端打印的本机网址打开。
-2. 讲师台的 **「备课」** 可以改文字、图片和每一步的讲稿，也可以给本页存版本、对照和恢复。
-3. 点 **「标签页投影」**，把新标签拖到第二屏，点右上角全屏或按 <kbd>F</kbd>。讲师台可以退出全屏或关闭投影。
+2. **「备课」** 里讲稿像一份文件，点哪一段就在哪一段改。左边可以改投影片的文字和图片，也可以给本页存版本、对照和恢复。
+3. **「授课」** 点 **「打开投影」**，把新标签拖到第二屏，在那边按 <kbd>F</kbd> 全屏。投影后第一次按下一步，计时自动开始。
+   <kbd>→</kbd>、<kbd>空格</kbd> 或翻页笔下一步，<kbd>B</kbd> 暂黑，<kbd>R</kbd> 重播本页，<kbd>G</kbd> 打开目录。
 4. 下课后按 <kbd>Control</kbd> + <kbd>C</kbd> 结束服务。
 
 > [!NOTE]

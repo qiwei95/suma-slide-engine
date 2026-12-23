@@ -16,6 +16,7 @@ const screen3=()=>frame.contentWindow.SumaVisual
 function projectChanges(){
  const data=visuals()
  screen3()?.paint(data);tell('visuals',data)
+ peek.contentWindow?.SumaVisual?.paint(data)
 }
 function take(row=thisRow()){
  const code=row.slide.code
@@ -123,7 +124,6 @@ function selectNode(r){
  $('#warn3').className='';$('#warn3').textContent=r.image?'支持 JPG、PNG、WebP，保留原来的图片位置。':'先看左边的画面，按应用后才会同步到投影。'
  $('#use3').disabled=false
  $('#reset3').disabled=!currMap()[r.key]
- $('.paper').scrollTop=0
  if(r.image)$('#thumb3').src=r.latest
  else{$('#text3').value=r.latest;$('#text3').focus({preventScroll:true});$('#text3').select()}
  if(matchMedia('(max-width:1000px)').matches)$('#inspect3').scrollIntoView({block:'nearest'})
@@ -388,7 +388,7 @@ $('#compare3').onclick=()=>{
 }
 // Require a decision on a live preview before local navigation or export.
 document.addEventListener('click',event=>{
- if(!active||!event.target.closest('#teach,#edit,#next,#prev,#ahead,#restart,#track,#strip,#directory,#files,#pick'))return
+ if(!active||!event.target.closest('#teach,#next,#prev,#ahead,#restart,#track,#line,.step:not(#now),#directory,#files,#pick'))return
  if(!readyToLeaveField()){event.preventDefault();event.stopImmediatePropagation()}
 },true)
 $('#draw3').title='开启后，点投影片里的文字或图片'

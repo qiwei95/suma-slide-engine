@@ -16,7 +16,7 @@
 .choice3{gap:3px;background:#e9eff8;padding:4px;border-radius:10px}
 .choice3 button{flex:1;min-width:0;font-size:15px;background:transparent;border:0}
 .choice3 button[aria-pressed=true]{color:var(--blue);background:white}
-#inspect3{margin-bottom:18px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+#inspect3{padding:14px 20px 16px;border-bottom:1px solid var(--line);background:#f6f9fd}
 #inspect3 strong{font-size:18px}
 #inspect3 #reset3{margin-right:auto}
 #inspect3 .line3{margin-top:10px}
@@ -38,20 +38,8 @@
 .pair3 b{display:block;margin:6px 0;color:var(--dim);font-size:14px}
 .pair3>div:last-child b{color:var(--blue)}
 .pair3 img{width:100%;max-height:125px;object-fit:contain}
-body.preparing .left{gap:10px}
-body.preparing .film{margin:0}
-#inspect3:not([hidden])~#label,#inspect3:not([hidden])~#write{opacity:.8}
-@media(min-width:1001px) and (max-height:795px){body.preparing .film{display:none}}
-@media(max-width:620px){.line3{gap:6px}#tools3 button,.line3 button{padding:8px;font-size:13px;gap:4px}#tools3 button svg{width:16px}.choice3 button{font-size:14px;padding:8px 6px}.pair3{grid-template-columns:1fr}.dialog3 .line3{flex-wrap:wrap}#inspect3{padding-bottom:14px}}
+#inspect3:not([hidden])~.paper{opacity:.55}
+@media(max-width:620px){.line3{gap:6px}#tools3 button,.line3 button{padding:8px;font-size:13px;gap:4px}#tools3 button svg{width:16px}.choice3 button{font-size:14px;padding:8px 6px}.pair3{grid-template-columns:1fr}.dialog3 .line3{flex-wrap:wrap}}
 @media(max-width:360px){#tools3 button svg{display:none}}
-@media(max-width:470px){
- .brand b{font-size:14px;max-width:92px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
- header .tools{margin-left:auto}
- #cast{min-width:0;min-height:32px;padding:6px 8px}
- #cast svg{display:none}
- .choice3 button{font-size:13px}
-}
-@media(max-width:380px){.brand b{display:none}}
-
 .entry3 .remove3{background:transparent;border-color:transparent;color:var(--dim);font-size:14px;padding-inline:5px}
 .entry3 .remove3:hover{color:#9c3026;text-decoration:underline}
