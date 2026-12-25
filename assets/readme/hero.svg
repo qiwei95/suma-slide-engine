@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">SUMA Slide Engine</title>
+  <desc id="desc">讲师台：左边是学员现在和下一步的画面，右边是连续讲稿，金线是按下一步的位置</desc>
+  <defs><clipPath id="frame"><rect width="1200" height="420" rx="28"/></clipPath></defs>
+  <g clip-path="url(#frame)" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
+    <rect x="0" y="0" width="1200" height="420" rx="0" fill="#08254b"/>
+    <text x="56" y="168" font-size="68" font-weight="800" fill="#ffb63d">SUMA</text>
+    <text x="56" y="244" font-size="68" font-weight="800" fill="#ffffff">Slide Engine</text>
+    <text x="58" y="304" font-size="26" font-weight="500" fill="#d2e9ff">所有课程共用一个讲师台</text>
+    <text x="58" y="342" font-size="26" font-weight="500" fill="#d2e9ff">讲稿、下一步、投影同步走</text>
+    <rect x="560" y="44" width="592" height="332" rx="16" fill="#e8eef6"/>
+    <path d="M560 98V60a16 16 0 0 1 16-16h560a16 16 0 0 1 16 16v38z" fill="#25466b"/>
+    <text x="584" y="79" font-size="21" font-weight="700" fill="#ffffff">把问题问具体</text>
+    <rect x="842" y="55" width="72" height="32" rx="8" fill="#f7fbff"/>
+    <text x="878" y="78" font-size="20" font-weight="700" fill="#08254b" text-anchor="middle">授课</text>
+    <text x="954" y="78" font-size="20" font-weight="500" fill="#e0edff" text-anchor="middle">备课</text>
+    <rect x="1020" y="53" width="112" height="36" rx="8" fill="#ffb63d"/>
+    <text x="1076" y="78" font-size="20" font-weight="700" fill="#08254b" text-anchor="middle">打开投影</text>
+    <rect x="580" y="114" width="218" height="112" rx="8" fill="#08254b"/>
+    <text x="600" y="164" font-size="28" font-weight="800" fill="#ffffff">把问题</text>
+    <text x="600" y="200" font-size="28" font-weight="800" fill="#ffb63d">问具体</text>
+    <text x="580" y="252" font-size="18" font-weight="600" fill="#526985">按下一步，学员会看到</text>
+    <rect x="580" y="264" width="218" height="98" rx="8" fill="#08254b"/>
+    <text x="600" y="302" font-size="19" font-weight="700" fill="#ffffff">怎样问，才容易回？</text>
+    <rect x="600" y="316" width="84" height="30" rx="5" fill="#ffffff"/>
+    <rect x="694" y="316" width="84" height="30" rx="5" fill="#25466b"/>
+    <path d="M610 331h54" stroke="#08254b" stroke-width="5" stroke-linecap="round"/><path d="M704 331h40" stroke="#5d7690" stroke-width="5" stroke-linecap="round"/>
+    <rect x="818" y="114" width="314" height="248" rx="10" fill="#ffffff"/>
+    <text x="838" y="154" font-size="25" font-weight="600" fill="#112c4a">有没有人接到过这样的</text>
+    <text x="838" y="190" font-size="25" font-weight="600" fill="#112c4a">WhatsApp？</text>
+    <text x="838" y="224" font-size="22" font-weight="600" fill="#112c4a">对方只问你，做得怎样了？</text>
+    <rect x="838" y="246" width="274" height="5" rx="2" fill="#ffb63d"/>
+    <text x="838" y="294" font-size="22" font-weight="500" fill="#5d7690">如果同事手上有三个项目，</text>
+    <text x="838" y="332" font-size="22" font-weight="500" fill="#5d7690">他可能要先问你…</text>
+  </g>
+</svg>
